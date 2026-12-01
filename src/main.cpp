@@ -35,12 +35,12 @@ bool rearm_when_clear = false;     // driver opened the claw, re-arm once the ob
  */
 // select autonomous here
 void autonomous() {
-  // autonomousLeft();
+  autonomousLeft();
   // autonomousSkills();
   // autonomousMain();
   // tuneAngularPID();
   // tuneLateralPID();
-  autoTuneAngularPID(); // tune angular first
+  // autoTuneAngularPID(); // tune angular first
   // autoTuneLateralPID();
 }
 
@@ -56,7 +56,6 @@ void initialize() {
 
   lift::initialize(); // the lift must start at the bottom
 
-  // pros::Task intake_motor_watcher(intake_motor_monitor_task);
 
   // tonguePiston.set_value(true);    // lifts tongue
   // conveyorPiston.set_value(false); // raise conveyor
@@ -164,22 +163,8 @@ void opcontrol() {
       // curvature drive
       const int left_y = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
       const int right_x = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
-      chassis.curvature(left_y * direction, TURN_MULTIPLIER * right_x);
+      chassis.curvature(left_y * direction, -TURN_MULTIPLIER * right_x);
     }
-
-    //
-    // INTAKE (L2)
-    const bool intaking = controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2);
-    intake_motor.move(intaking ? FULL_POWER : 0);
-
-    // starting to intake with the lift at the bottom raises it to intake height
-    // if the lift is already up then leave it
-    if (intaking && !last_intaking && lift_motor_position < LIFT_BOTTOM_TOLERANCE_DEG) {
-      lift_auto_moving = true;
-      lowering_to_bottom = false;
-      lift::setHeight(LIFT_INTAKE_HEIGHT_IN);
-    }
-    last_intaking = intaking;
 
     //
     // LIFT (R1 up, L1 down)
@@ -262,13 +247,6 @@ void opcontrol() {
     }
 
     //
-    // TOGGLE WRIST (R2, once per press)
-    if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R2)) {
-      wrist_up = !wrist_up;
-      wristPiston.set_value(wrist_up);
-    }
-
-    //
     // INVERT THROTTLE (X, toggles on press)
     const bool x_pressed = controller.get_digital(pros::E_CONTROLLER_DIGITAL_X);
     if (x_pressed && !last_x) {
@@ -280,13 +258,13 @@ void opcontrol() {
     // PID AUTO TUNER (LEFT angular, RIGHT lateral)
     // only works when not plugged into a field or competition switch, so it
     // can't start during a match. B stops it early
-    if (!pros::competition::is_connected()) {
-      if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT)) {
-        autoTuneAngularPID();
-      } else if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
-        autoTuneLateralPID();
-      }
-    }
+    // if (!pros::competition::is_connected()) {
+    //   if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT)) {
+    //     autoTuneAngularPID();
+    //   } else if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
+    //     autoTuneLateralPID();
+    //   }
+    // }
 
     pros::delay(20);
   }

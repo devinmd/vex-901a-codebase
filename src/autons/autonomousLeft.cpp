@@ -2,16 +2,31 @@
 #include "autonomous.h"
 #include "pros/rtos.hpp"
 
+
+// forward is claw side
+
 void autonomousLeft() {
 
   // start on right side of the toggle
-  chassis.setPose(-65, -7, 90);
+  chassis.setPose(-64, -14, 90);
+
+  // chassis.turnToHeading(180, 10000);
+
+  // chassis.moveToPoint(-60, -14, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  chassis.moveToPoint(-72, -14, 1000, {.forwards = false, .maxSpeed = 127}, false);
+  chassis.moveToPoint(-60, -14, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // chassis.moveToPoint(-72, -14, 1000, {.forwards = false, .maxSpeed = 127}, false);
+  // chassis.moveToPoint(-60, -14, 1000, {.forwards = true, .maxSpeed = 127}, false);
+
+  // chassis.turnToPoint(-48, -24, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // chassis.moveToPoint(-54, -18, 2000, {.forwards = true, .maxSpeed = 80}, false);
+
 
   // raise lift slightly
 
   // drive to the goal
-  chassis.turnToPoint(-65, -7, 500, {.forwards = true, .maxSpeed = 127}, false);
-  chassis.moveToPoint(-65, -7, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // chassis.turnToPoint(-65, -7, 500, {.forwards = true, .maxSpeed = 127}, false);
+  // chassis.moveToPoint(-65, -7, 1000, {.forwards = true, .maxSpeed = 127}, false);
 
   // score
 

@@ -3,6 +3,7 @@
 #include "pros/rtos.hpp"
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <new>
 
@@ -32,6 +33,7 @@ namespace {
 const int SAMPLE_MS = 10;
 const int MAX_ITERATIONS = 15;
 const float MIN_KP = 0.1;
+const int TUNE_TIME_LIMIT_MS = 20000; // stops starting new trials after this, so a run takes about this long
 
 // how hard each kind of miss is penalized, in seconds per unit
 struct ScoreSettings {
@@ -143,6 +145,8 @@ void print_result(const char *name, int trial, const float gains[2], float cost,
 // the nudge when neither does
 void twiddle(const char *name, lemlib::PID &pid, lemlib::ControllerSettings &settings, float (*test)(float, float)) {
   aborted = false;
+  const std::uint32_t start_ms = pros::millis();
+  auto out_of_time = [&]() { return pros::millis() - start_ms > static_cast<std::uint32_t>(TUNE_TIME_LIMIT_MS); };
 
   float best[2] = {settings.kP, settings.kD};
   float steps[2] = {settings.kP * 0.5f, std::max(settings.kD * 0.5f, 1.0f)};
@@ -154,6 +158,9 @@ void twiddle(const char *name, lemlib::PID &pid, lemlib::ControllerSettings &set
 
   // tries the gains, and keeps them if they beat the best so far
   auto try_gains = [&](const float gains[2]) {
+    if (out_of_time()) {
+      return false;
+    }
     const float cost = test(gains[0], gains[1]);
     if (aborted) {
       return false;
@@ -168,8 +175,8 @@ void twiddle(const char *name, lemlib::PID &pid, lemlib::ControllerSettings &set
     return better;
   };
 
-  for (int iteration = 0; iteration < MAX_ITERATIONS && !aborted; iteration++) {
-    for (int i = 0; i < 2 && !aborted; i++) {
+  for (int iteration = 0; iteration < MAX_ITERATIONS && !aborted && !out_of_time(); iteration++) {
+    for (int i = 0; i < 2 && !aborted && !out_of_time(); i++) {
       float gains[2] = {best[0], best[1]};
 
       // try a bigger gain

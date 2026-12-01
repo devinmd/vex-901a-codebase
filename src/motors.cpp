@@ -4,14 +4,12 @@
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
 // Motor Groups
-pros::MotorGroup left_mg({-10, -3}, pros::MotorGearset::blue);
-pros::MotorGroup right_mg({1, 2}, pros::MotorGearset::blue);
-pros::MotorGroup lift_motors({11, -4}, pros::MotorGearset::green);
-pros::Motor intake_motor(7, pros::MotorGearset::blue);
+pros::MotorGroup left_mg({-10, 20}, pros::MotorGearset::blue);
+pros::MotorGroup right_mg({-1, 11}, pros::MotorGearset::blue);
+pros::MotorGroup lift_motors({14,-19}, pros::MotorGearset::green);
 
 // Pistons
 pros::adi::DigitalOut clawPiston('A', false); // true opens the claw, false closes it
-pros::adi::DigitalOut wristPiston('B', false);
 
 
 // Sensors
