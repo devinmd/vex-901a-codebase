@@ -4,24 +4,25 @@
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
 // Motor Groups
-pros::MotorGroup left_mg({-10, 20}, pros::MotorGearset::blue);
-pros::MotorGroup right_mg({-1, 11}, pros::MotorGearset::blue);
-pros::MotorGroup lift_motors({14,-19}, pros::MotorGearset::green);
+pros::MotorGroup left_mg({-10,-20}, pros::MotorGearset::blue);
+pros::MotorGroup right_mg({1, 15}, pros::MotorGearset::blue);
+pros::MotorGroup lift_motors({-14,19}, pros::MotorGearset::green);
+pros::Motor toggleMotor({13}, pros::MotorGearset::green);
 
 // Pistons
-pros::adi::DigitalOut clawPiston('A', false); // true opens the claw, false closes it
+pros::adi::DigitalOut clawPiston('A', false);
 
 
 // Sensors
-pros::Imu imu(6);
-// pros::Rotation vertical_rotation_sensor(-17);
-pros::Optical claw_optical_sensor(9); // sits right behind the claw
+pros::Imu imu(12);
+pros::Rotation vertical_rotation_sensor(-9);
+pros::Distance claw_distance_sensor(11); // sits right behind the claw
 
 // Drivetrain configuration
 lemlib::Drivetrain drivetrain(&left_mg, &right_mg, 12.5, lemlib::Omniwheel::NEW_325, 360, 2);
 
 // Vertical tracking wheel
-// lemlib::TrackingWheel vertical_tracking_wheel(&vertical_rotation_sensor, lemlib::Omniwheel::NEW_2, 0);
+lemlib::TrackingWheel vertical_tracking_wheel(&vertical_rotation_sensor, lemlib::Omniwheel::NEW_2, 0);
 
 /*
 Tune kP until small oscillations, kD to dampen those. Only use kI for little
@@ -74,7 +75,7 @@ lemlib::ControllerSettings
     );
 
 // Odometry sensor settings
-lemlib::OdomSensors odometrySensors(nullptr, nullptr, nullptr, nullptr, &imu);
+lemlib::OdomSensors odometrySensors(&vertical_tracking_wheel, nullptr, nullptr, nullptr, &imu);
 
 // Create the chassis
 lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, odometrySensors);

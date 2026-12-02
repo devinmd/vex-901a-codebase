@@ -2,58 +2,48 @@
 #include "autonomous.h"
 #include "pros/rtos.hpp"
 
-
 // forward is claw side
 
 void autonomousLeft() {
 
   // start on right side of the toggle
-  chassis.setPose(-64, -14, 90);
+  // chassis.setPose(-64, -14, 90);
 
-  // chassis.turnToHeading(180, 10000);
+  chassis.setPose(-12, -66, 90);
 
-  // chassis.moveToPoint(-60, -14, 1000, {.forwards = true, .maxSpeed = 127}, false);
-  chassis.moveToPoint(-72, -14, 1000, {.forwards = false, .maxSpeed = 127}, false);
-  chassis.moveToPoint(-60, -14, 1000, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-72, -14, 1000, {.forwards = false, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-60, -14, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // spin the toggle one full turn before anything else
+  toggleMotor.tare_position();
+  toggleMotor.move_absolute(1440, 200); // degrees, rpm (green max is 200)
+  pros::delay(3000);
 
-  // chassis.turnToPoint(-48, -24, 1000, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-54, -18, 2000, {.forwards = true, .maxSpeed = 80}, false);
+  lift::setHeight(14);
 
-
-  // raise lift slightly
-
-  // drive to the goal
-  // chassis.turnToPoint(-65, -7, 500, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-65, -7, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // turn to goal
+  chassis.turnToPoint(-24, -48, 500, {.forwards = true, .maxSpeed = 127}, false);
+  // move to goal
+  chassis.moveToPoint(-24, -48, 1000, {.forwards = true, .maxSpeed = 127}, false);
 
   // score
 
-  // chassis.turnToPoint(-50, -16, 500, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-50, -16, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  lift::setHeight(0);
 
-  // chassis.turnToPoint(-62, -24.2, 500, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-62, -24.2, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // back out of goal
+  chassis.turnToPoint(-14, -63, 500, {.forwards = false, .maxSpeed = 127}, false);
+  chassis.moveToPoint(-14, -63, 1000, {.forwards = false, .maxSpeed = 127}, false);
 
-  // chassis.turnToPoint(-55.2, -24.4, 500, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-55.2, -24.4, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // move toward pin
+  chassis.turnToPoint(-14, -36, 500, {.forwards = true, .maxSpeed = 127}, false);
+  chassis.moveToPoint(-14, -36, 1000, {.forwards = true, .maxSpeed = 127}, false);
 
-  // chassis.turnToPoint(-59.3, -24.3, 500, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-59.3, -24.3, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // move into pin
+  chassis.turnToPoint(-20, -29, 500, {.forwards = true, .maxSpeed = 127}, false);
+  chassis.moveToPoint(-20, -29, 1000, {.forwards = true, .maxSpeed = 127}, false);
 
-  // chassis.turnToPoint(-50.5, -46.5, 500, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-50.5, -46.5, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // grab pin
 
-  // chassis.turnToPoint(-48.2, -29.5, 500, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-48.2, -29.5, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // move to goal
+  chassis.turnToPoint(-24, -48, 500, {.forwards = true, .maxSpeed = 127}, false);
+  chassis.moveToPoint(-24, -48, 1000, {.forwards = true, .maxSpeed = 127}, false);
 
-  // chassis.turnToPoint(-48.3, -33.6, 500, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-48.3, -33.6, 1000, {.forwards = true, .maxSpeed = 127}, false);
-
-  // chassis.turnToPoint(-27.4, -24, 500, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-27.4, -24, 1000, {.forwards = true, .maxSpeed = 127}, false);
-
-  // chassis.turnToPoint(-42.2, -24.2, 500, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-42.2, -24.2, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // score
 }

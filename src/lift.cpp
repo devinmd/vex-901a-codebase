@@ -8,7 +8,7 @@ namespace lift {
 namespace {
 double target_height_in = 0;
 }
-®
+
 void initialize() {
   // the lift must start at the bottom, which becomes its 0 position
   lift_motors.tare_position();

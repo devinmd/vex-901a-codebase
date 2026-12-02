@@ -11,6 +11,7 @@
 #include "pros/rtos.hpp"
 #include "pros/screen.hpp"
 #include <algorithm>
+#include <cmath>
 #include <cerrno>
 
 //
@@ -21,6 +22,9 @@
 // claw auto close state, here so the brain screen can show it
 bool claw_auto_close_armed = true; // the lift starts at the bottom, so it's ready for the first grab
 bool rearm_when_clear = false;     // driver opened the claw, re-arm once the object is gone
+
+// drivetrain/lift test results use brain lines 3-7, so the PID gains stop printing while they show
+bool test_results_showing = false;
 
 /**
  * Runs the user autonomous code. This function will be started in its own task
@@ -54,8 +58,12 @@ void initialize() {
   pros::lcd::initialize();
   chassis.calibrate();
 
-  lift::initialize(); // the lift must start at the bottom
+  // brake the drive when there's no power, instead of coasting, so both sides
+  // stop at the same time (coasting let one side roll further and turn the robot)
+  left_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_BRAKE);
+  right_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_BRAKE);
 
+  lift::initialize(); // the lift must start at the bottom
 
   // tonguePiston.set_value(true);    // lifts tongue
   // conveyorPiston.set_value(false); // raise conveyor
@@ -67,13 +75,16 @@ void initialize() {
       const lemlib::Pose pose = chassis.getPose();
       pros::lcd::print(0, "X %.2f  Y %.2f  Theta %.2f", pose.x, pose.y, pose.theta);
       pros::lcd::print(1, "Lift: %.1f deg  %.2f in", lift_motors.get_position(), lift::getHeight());
-      const std::int32_t claw_proximity = claw_optical_sensor.get_proximity();
-      const char *auto_close_state = claw_auto_close_armed ? "ARMED" : rearm_when_clear ? "waiting for clear" : "off";
-      pros::lcd::print(2, "Claw proximity: %d  %s", claw_proximity, auto_close_state);
+      const std::int32_t claw_distance_mm = claw_distance_sensor.get();
+      const char *auto_close_state = claw_auto_close_armed ? "ARMED" : rearm_when_clear ? "waiting for clear"
+                                                                                        : "off";
+      pros::lcd::print(2, "Claw distance: %d mm  %s", claw_distance_mm, auto_close_state);
 
       // the gains the chassis is using, these update after running the tuner
-      pros::lcd::print(3, "Angular kP %.3f kD %.3f", angular_controller.kP, angular_controller.kD);
-      pros::lcd::print(4, "Lateral kP %.3f kD %.3f", lateral_controller.kP, lateral_controller.kD);
+      if (!test_results_showing) {
+        pros::lcd::print(3, "Angular kP %.3f kD %.3f", angular_controller.kP, angular_controller.kD);
+        pros::lcd::print(4, "Lateral kP %.3f kD %.3f", lateral_controller.kP, lateral_controller.kD);
+      }
 
       pros::delay(50);
     }
@@ -116,17 +127,55 @@ void competition_initialize() {}
 
 // drive
 const double TURN_MULTIPLIER = 0.95;
+const double LEFT_DRIVE_SCALE = 1.0;  // the left side runs a bit faster than the right, lower this if it still drifts right, raise it (max 1.0) if it drifts left
+const double RIGHT_DRIVE_SCALE = 1.0; // use this one instead if the right side ends up being the faster one
 
-// anti-tip
-const double TIP_THRESHOLD_DEG = 8.0; // degrees of tilt before anti-tip engages
-const double ANTI_TIP_GAIN = 5.0;     // how aggressively it drives under itself
+// heading hold: when driving without steering, the IMU keeps the robot pointed
+// the same way, so it drives straight even though the right side has more friction
+const bool HEADING_HOLD_ENABLED = true;
+const double HEADING_HOLD_KP = 3.0;          // turn stick units added per degree off, raise if it still drifts, lower if it wobbles
+const double HEADING_HOLD_MAX_CORRECTION = 40; // most it can steer on its own, in turn stick units (out of 127)
+const int STICK_DEADBAND = 5;                // stick values smaller than this count as centered
+const int HEADING_HOLD_SETTLE_MS = 250;      // after steering, wait this long for the robot to stop rotating before locking the heading
 
-// lift (heights and geometry are in lift.h)
-const double LIFT_BOTTOM_TOLERANCE_DEG = 50; // within this of 0 counts as "at the bottom"
+// curvature drive (same mixing as LemLib's chassis.curvature) with each side
+// scaled so the robot drives straight
+void curvature_drive(int throttle, int turn) {
+  // turning in place, the scale doesn't matter here so let LemLib handle it
+  if (throttle == 0) {
+    chassis.curvature(throttle, turn);
+    return;
+  }
+
+  // same drive curve LemLib uses by default
+  const float curved_throttle = lemlib::defaultDriveCurve.curve(throttle);
+  const float curved_turn = lemlib::defaultDriveCurve.curve(turn);
+
+  // turning is scaled by how fast the robot is going
+  // (exactly LemLib's formula, positive turn speeds up the left side)
+  double left_power = curved_throttle + std::abs(curved_throttle) * curved_turn / 127.0;
+  double right_power = curved_throttle - std::abs(curved_throttle) * curved_turn / 127.0;
+
+  // keep the turn ratio when a side would go over full power
+  const double max_power = std::max(std::abs(left_power), std::abs(right_power));
+  if (max_power > 127) {
+    left_power = left_power * 127 / max_power;
+    right_power = right_power * 127 / max_power;
+  }
+
+  left_mg.move(left_power * LEFT_DRIVE_SCALE);
+  right_mg.move(right_power * RIGHT_DRIVE_SCALE);
+}
+
+// lift
+// manual lowering (L1) brakes near the bottom so gravity doesn't carry it past 0
+const double LIFT_SLOWDOWN_DEG = 400; // lift motor degrees, starts slowing down below this
+const int LIFT_MIN_DOWN_RPM = 25;     // slowest it goes right before 0
+const double LIFT_STOP_DEG = 10;      // within this of 0, it just holds at 0
 
 // claw
-const int CLAW_AUTO_CLOSE_PROXIMITY = 255;       // optical sensor proximity (0 far to 255 touching), the claw closes at this
-const double CLAW_AUTO_CLOSE_MAX_LIFT_DEG = 100; // lift motor degrees, only auto close below this (objects standing on the ground)
+const int CLAW_AUTO_CLOSE_DISTANCE_MM = 90;       // distance sensor reading, the claw closes when an object is this close or closer
+const double CLAW_AUTO_CLOSE_MAX_LIFT_DEG = 100;  // lift motor degrees, only auto close below this (objects standing on the ground)
 const double CLAW_AUTO_CLOSE_REARM_HEIGHT_IN = 7; // claw height from the floor, auto close re-arms when the lift comes back down below this
 
 // motor power limits
@@ -135,36 +184,47 @@ const int FULL_POWER = 127;
 void opcontrol() {
   int direction = 1; // 1 = normal throttle, -1 = inverted
   bool last_x = false;
-  bool last_intaking = false;
-  bool lift_auto_moving = false; // lift is moving itself (intake height or A lowering to the bottom)
+
+  // heading hold
+  double hold_heading = 0;         // heading to keep while driving straight
+  std::uint32_t last_steer_ms = 0; // last time the driver was steering (or stopped)
+  bool lift_auto_moving = false;   // lift is moving itself (A lowering to the bottom)
   bool lowering_to_bottom = false; // A is lowering the lift to the bottom
 
-  // wrist & claw
-  bool wrist_up = true;
+  // claw
   bool claw_closed = true;
   bool last_lift_low = true;
 
   while (true) {
-    double current_imu_roll = imu.get_roll();
-
     const double lift_motor_position = lift_motors.get_position();
 
-    const double LIFT_HEIGHT_IN = lift::getHeight();
-
     //
-    // DRIVETRAIN (with anti-tip)
-    if (std::abs(current_imu_roll) > TIP_THRESHOLD_DEG) {
-      // drive under the tilt with power proportional to how severe the tip is
-      int correction_power = current_imu_roll * -ANTI_TIP_GAIN;
-      correction_power = std::clamp(correction_power, -FULL_POWER, FULL_POWER);
-      left_mg.move(correction_power);
-      right_mg.move(correction_power);
-    } else {
-      // curvature drive
-      const int left_y = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
-      const int right_x = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
-      chassis.curvature(left_y * direction, -TURN_MULTIPLIER * right_x);
+    // DRIVETRAIN (curvature drive with heading hold)
+    const int left_y = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
+    const int right_x = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
+    double turn = TURN_MULTIPLIER * right_x;
+
+    const double heading = imu.get_rotation(); // keeps counting past 360, so no wrap around to deal with
+    const bool imu_ok = std::isfinite(heading);
+    const bool steering = std::abs(right_x) > STICK_DEADBAND;
+    const bool driving = std::abs(left_y) > STICK_DEADBAND;
+
+    if (steering || !driving || !imu_ok) {
+      // the driver is turning or stopped, so follow wherever the robot points
+      last_steer_ms = pros::millis();
+      hold_heading = heading;
+    } else if (pros::millis() - last_steer_ms < HEADING_HOLD_SETTLE_MS) {
+      // just let go of the turn stick, let the robot finish rotating first
+      // so it doesn't snap back
+      hold_heading = heading;
+    } else if (HEADING_HOLD_ENABLED) {
+      // driving straight, steer back toward the held heading
+      // (positive turn steers right, and the heading goes up turning right)
+      const double correction = HEADING_HOLD_KP * (hold_heading - heading);
+      turn = std::clamp(correction, -HEADING_HOLD_MAX_CORRECTION, HEADING_HOLD_MAX_CORRECTION);
     }
+
+    curvature_drive(left_y * direction, turn);
 
     //
     // LIFT (R1 up, L1 down)
@@ -197,14 +257,31 @@ void opcontrol() {
 
     if (lift_up) {
       lift_motors.move(FULL_POWER);
-    } else if (lift_down && lift_motor_position > 0) {
-      lift_motors.move(-FULL_POWER);
+    } else if (lift_down) {
+      if (lift_motor_position > LIFT_SLOWDOWN_DEG) {
+        lift_motors.move(-FULL_POWER);
+      } else if (lift_motor_position > LIFT_STOP_DEG) {
+        // velocity control actively brakes against gravity (plain power doesn't,
+        // the lift just falls), and the speed shrinks the closer it gets to 0
+        const double down_rpm = std::max<double>(LIFT_MIN_DOWN_RPM, LIFT_MAX_VELOCITY_RPM * lift_motor_position / LIFT_SLOWDOWN_DEG);
+        lift_motors.move_velocity(-down_rpm);
+      } else {
+        lift_motors.move_absolute(0, LIFT_MIN_DOWN_RPM); // at the bottom, hold at 0
+      }
     } else if (!lift_auto_moving) {
       lift_motors.move(0);
     }
 
     //
-    // TOGGLE CLAW (Y, once per press)
+    // TOGGLE ROLLER (RIGHT)
+    if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
+      toggleMotor.move(127);
+    } else {
+      toggleMotor.move(0);
+    }
+
+    //
+    // TOGGLE CLAW (Y)
     if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
       claw_closed = !claw_closed;
       clawPiston.set_value(!claw_closed); // piston out opens the claw
@@ -221,8 +298,9 @@ void opcontrol() {
       }
     }
 
-    // auto close the claw when an object on the ground reaches it
-    // it fires once, then re-arms when either
+    //
+    // AUTO CLAW
+    // It fires once and re-arms when either
     //  - the lift comes back down below CLAW_AUTO_CLOSE_REARM_HEIGHT_IN, or
     //  - the driver opens the claw (Y) and the object is gone from the sensor
     // so the driver can open the claw to drop something without it closing again
@@ -232,8 +310,8 @@ void opcontrol() {
     }
     last_lift_low = lift_low;
 
-    const std::int32_t claw_proximity = claw_optical_sensor.get_proximity();
-    const bool object_in_claw = claw_proximity != PROS_ERR && claw_proximity >= CLAW_AUTO_CLOSE_PROXIMITY;
+    const std::int32_t claw_distance_mm = claw_distance_sensor.get(); // 9999 when nothing is in range
+    const bool object_in_claw = claw_distance_mm != PROS_ERR && claw_distance_mm <= CLAW_AUTO_CLOSE_DISTANCE_MM;
     if (rearm_when_clear && !object_in_claw) {
       claw_auto_close_armed = true;
       rearm_when_clear = false;
@@ -264,6 +342,22 @@ void opcontrol() {
     //   } else if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
     //     autoTuneLateralPID();
     //   }
+    // }
+
+    //
+    // // DRIVETRAIN TEST (DOWN), wheels must be off the ground, B stops it
+    // // only works when not plugged into a field or competition switch
+    // if (!pros::competition::is_connected() && controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
+    //   testDrivetrain();
+    // }
+
+    // //
+    // // LIFT TEST (UP), lift must be at the bottom, B stops it
+    // // only works when not plugged into a field or competition switch
+    // if (!pros::competition::is_connected() && controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
+    //   testLift();
+    //   lift_auto_moving = false; // the test leaves the lift holding at 0
+    //   lowering_to_bottom = false;
     // }
 
     pros::delay(20);

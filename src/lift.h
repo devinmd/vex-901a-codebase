@@ -11,7 +11,6 @@ const double LIFT_IN_PER_DEG = 2 * std::numbers::pi * WINCH_RADIUS_IN / 360 * LI
 // lift heights, in inches above the lift's bottom (0)
 const double LIFT_BOTTOM_HEIGHT_IN = 6.5;                                 // height of the center of the claw from the floor at the lift's lowest position
 const double GRAB_CUP_CONE_LIFT_HEIGHT_IN = 6.55 - LIFT_BOTTOM_HEIGHT_IN; // height of the center of the claw to pick up a cup and cone standing on the floor
-const double LIFT_INTAKE_HEIGHT_IN = 2.6;                                 // lift position for grabbing from intake
 
 // automatic lift moves
 const int LIFT_VELOCITY_RPM = 150;        // default speed for setHeight (green cartridge max is 200)

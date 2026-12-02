@@ -5,7 +5,7 @@
 #include "lemlib/api.hpp"
 #include "lemlib/chassis/trackingWheel.hpp"
 #include "pros/adi.hpp"
-#include "pros/optical.hpp"
+#include "pros/distance.hpp"
 #include "pros/misc.h"
 #include "pros/motor_group.hpp"
 #include "pros/motors.hpp"
@@ -19,6 +19,7 @@ extern pros::Controller controller;
 extern pros::MotorGroup left_mg;
 extern pros::MotorGroup right_mg;
 extern pros::MotorGroup lift_motors;
+extern pros::Motor toggleMotor;
 
 extern pros::adi::DigitalOut clawPiston;
 
@@ -26,7 +27,7 @@ extern pros::adi::DigitalOut clawPiston;
 
 // Sensors
 extern pros::Imu imu;
-extern pros::Optical claw_optical_sensor;
+extern pros::Distance claw_distance_sensor;
 extern pros::Rotation vertical_rotation_sensor;
 
 // Drivetrain
