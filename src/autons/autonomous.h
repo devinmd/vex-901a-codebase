@@ -8,6 +8,7 @@
 // Autonomous functions
 void autonomousMain();
 void autonomousLeft();
+void autonomousRight();
 void autonomousSkills();
 void autoTuneAngularPID();
 void autoTuneLateralPID();

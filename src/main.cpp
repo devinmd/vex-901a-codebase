@@ -181,6 +181,35 @@ const double CLAW_AUTO_CLOSE_REARM_HEIGHT_IN = 7; // claw height from the floor,
 // motor power limits
 const int FULL_POWER = 127;
 
+// grab macro (DOWN): forward, close the claw, back up, raise the lift
+const double GRAB_FORWARD_IN = 2;    // drives this far forward (claw side) first
+const int GRAB_CLAW_CLOSE_MS = 200;  // waits this long for the claw to close before backing up
+const double GRAB_BACK_IN = 4;       // then backs up this far
+const double GRAB_LIFT_RAISE_IN = 2; // then raises the lift this much from where it is
+const int GRAB_DRIVE_TIMEOUT_MS = 800;
+
+// drives straight forward (positive) or backward (negative) from wherever the
+// robot is, returns false if the driver cancelled it (DOWN or moving a stick)
+bool drive_relative(double inches) {
+  const lemlib::Pose start = chassis.getPose();
+  const double heading_rad = start.theta * M_PI / 180;
+  const double target_x = start.x + inches * std::sin(heading_rad);
+  const double target_y = start.y + inches * std::cos(heading_rad);
+
+  chassis.moveToPoint(target_x, target_y, GRAB_DRIVE_TIMEOUT_MS, {.forwards = inches > 0}, true);
+  pros::delay(20); // let the motion start before checking on it
+  while (chassis.isInMotion()) {
+    const bool stick_moved = std::abs(controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y)) > STICK_DEADBAND ||
+                             std::abs(controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X)) > STICK_DEADBAND;
+    if (stick_moved || controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
+      chassis.cancelMotion();
+      return false;
+    }
+    pros::delay(10);
+  }
+  return true;
+}
+
 void opcontrol() {
   int direction = 1; // 1 = normal throttle, -1 = inverted
   bool last_x = false;
@@ -322,6 +351,26 @@ void opcontrol() {
       claw_closed = true;
       clawPiston.set_value(!claw_closed); // piston out opens the claw
       claw_auto_close_armed = false;
+    }
+
+    //
+    // GRAB MACRO (DOWN): forward 2 in, close the claw, back 4 in, raise the lift 2 in
+    // moving a stick or pressing DOWN again stops it, the claw/lift steps only
+    // happen if the drive before them finished
+    if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
+      if (drive_relative(GRAB_FORWARD_IN)) {
+        claw_closed = true;
+        clawPiston.set_value(!claw_closed); // piston out opens the claw
+        claw_auto_close_armed = false;      // same as the auto close firing
+        rearm_when_clear = false;
+        pros::delay(GRAB_CLAW_CLOSE_MS);
+
+        if (drive_relative(-GRAB_BACK_IN)) {
+          lift::setHeight(lift::getHeight() + GRAB_LIFT_RAISE_IN);
+          lift_auto_moving = true; // R1/L1 still take over
+          lowering_to_bottom = false;
+        }
+      }
     }
 
     //
