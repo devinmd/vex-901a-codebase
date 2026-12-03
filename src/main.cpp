@@ -65,9 +65,6 @@ void initialize() {
 
   lift::initialize(); // the lift must start at the bottom
 
-  // tonguePiston.set_value(true);    // lifts tongue
-  // conveyorPiston.set_value(false); // raise conveyor
-
   // brain screen, always on (lines 5-7 are left for the PID tuner)
   pros::Task screen_task([]() {
     while (true) {
@@ -217,8 +214,7 @@ void opcontrol() {
   // heading hold
   double hold_heading = 0;         // heading to keep while driving straight
   std::uint32_t last_steer_ms = 0; // last time the driver was steering (or stopped)
-  bool lift_auto_moving = false;   // lift is moving itself (A lowering to the bottom)
-  bool lowering_to_bottom = false; // A is lowering the lift to the bottom
+  bool lift_auto_moving = false; // lift is moving itself (grab macro raising it)
 
   // claw
   bool claw_closed = true;
@@ -263,25 +259,6 @@ void opcontrol() {
     if (lift_up || lift_down) {
       // driver takes over from any auto move
       lift_auto_moving = false;
-      lowering_to_bottom = false;
-    }
-
-    //
-    // LOWER TO BOTTOM (A), the driver opens the claw (Y) at the right time on the way down
-    // pressing A again (or R1/L1 above) cancels it and holds the lift where it is
-    if (lowering_to_bottom && lift::isDone()) {
-      lowering_to_bottom = false; // reached the bottom, so the next A press starts a new one
-    }
-
-    if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
-      if (lowering_to_bottom) {
-        lift_auto_moving = false; // the manual lift code below stops and holds it
-        lowering_to_bottom = false;
-      } else {
-        lift::setHeight(0);
-        lift_auto_moving = true;
-        lowering_to_bottom = true;
-      }
     }
 
     if (lift_up) {
@@ -320,11 +297,6 @@ void opcontrol() {
         claw_auto_close_armed = false;
       }
       rearm_when_clear = !claw_closed;
-
-      // the cup is let go, so finish lowering at full speed
-      if (!claw_closed && lowering_to_bottom) {
-        lift::setHeight(0, LIFT_TIMEOUT_MS, true, LIFT_MAX_VELOCITY_RPM);
-      }
     }
 
     //
@@ -368,7 +340,6 @@ void opcontrol() {
         if (drive_relative(-GRAB_BACK_IN)) {
           lift::setHeight(lift::getHeight() + GRAB_LIFT_RAISE_IN);
           lift_auto_moving = true; // R1/L1 still take over
-          lowering_to_bottom = false;
         }
       }
     }
@@ -406,7 +377,6 @@ void opcontrol() {
     // if (!pros::competition::is_connected() && controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
     //   testLift();
     //   lift_auto_moving = false; // the test leaves the lift holding at 0
-    //   lowering_to_bottom = false;
     // }
 
     pros::delay(20);
