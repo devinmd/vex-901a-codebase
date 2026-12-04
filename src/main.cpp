@@ -39,7 +39,8 @@ bool test_results_showing = false;
  */
 // select autonomous here
 void autonomous() {
-  autonomousLeft();
+  // autonomousLeft();
+  autonomousRightLeft();
   // autonomousSkills();
   // autonomousMain();
   // tuneAngularPID();
@@ -123,13 +124,13 @@ void competition_initialize() {}
 // forward is the tongue side
 
 // drive
-const double TURN_MULTIPLIER = 0.95;
+const double TURN_MULTIPLIER = 0.9;
 const double LEFT_DRIVE_SCALE = 1.0;  // the left side runs a bit faster than the right, lower this if it still drifts right, raise it (max 1.0) if it drifts left
 const double RIGHT_DRIVE_SCALE = 1.0; // use this one instead if the right side ends up being the faster one
 
 // heading hold: when driving without steering, the IMU keeps the robot pointed
 // the same way, so it drives straight even though the right side has more friction
-const bool HEADING_HOLD_ENABLED = true;
+const bool HEADING_HOLD_ENABLED = false; // off, it was making the robot wobble
 const double HEADING_HOLD_KP = 3.0;          // turn stick units added per degree off, raise if it still drifts, lower if it wobbles
 const double HEADING_HOLD_MAX_CORRECTION = 40; // most it can steer on its own, in turn stick units (out of 127)
 const int STICK_DEADBAND = 5;                // stick values smaller than this count as centered
