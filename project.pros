@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "901A Override",
+    "project_name": "901A OverrideS",
     "target": "v5",
     "templates": {
       "LemLib": {
@@ -637,7 +637,7 @@
     "upload_options": {
       "icon": "alien",
       "description": "901A Override",
-      "slot": 1
+      "slot": 2
     },
     "use_early_access": false
   }

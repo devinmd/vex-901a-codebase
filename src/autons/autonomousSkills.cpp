@@ -7,16 +7,30 @@ void autonomousSkills() {
   const double RAISE_PIN_HEIGHT = 14;
 
   // start
-  chassis.setPose(-63, -12, 90);
+  chassis.setPose(-59.69, -12.06, 131.89);
+ 
+  chassis.moveToPose(-51.11, -19.97, 132.68, 3000, {.maxSpeed = 110});
+  chassis.waitUntilDone();
+
+    lift::setHeight(RAISE_PIN_HEIGHT);
+
+  // score
+  // lower lift
+  lift::setHeight(0);
+
+  // open claw
+  clawPiston.set_value(true);
+}
+
 
   // flip toggle
-  toggleMotor.tare_position();
-  toggleMotor.move_absolute(1440, 200);
-  pros::delay(3000);
+  // toggleMotor.tare_position();
+  // toggleMotor.move_absolute(1440, 200);
+  // pros::delay(3000);
 
   // move to goal
-  chassis.turnToPoint(-48, -24, 500, {.forwards = true, .maxSpeed = 127}, false);
-  chassis.moveToPoint(-48, -24, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  // chassis.turnToPoint(-48, -24, 500, {.forwards = true, .maxSpeed = 127}, false);
+  // chassis.moveToPoint(-48, -24, 1000, {.forwards = true, .maxSpeed = 127}, false);
 
   // raise lift
   lift::setHeight(RAISE_PIN_HEIGHT);
