@@ -4,7 +4,7 @@
 
 void autonomousSkills() {
 
-  const double RAISE_PIN_HEIGHT = 14;
+  const double RAISE_PIN_HEIGHT = 16;
 
   // start
   chassis.setPose(-59.69, -12.06, 131.89);
@@ -12,11 +12,11 @@ void autonomousSkills() {
   chassis.moveToPose(-49.6, -20.12, 147.33, 3000, {.maxSpeed = 110});
   chassis.waitUntilDone();
 
-    lift::setHeight(RAISE_PIN_HEIGHT);
+  lift::setHeight(RAISE_PIN_HEIGHT);
 
   // score
   // lower lift
-  lift::setHeight(0);
+  //lift::setHeight(0);
 
   // open claw
   clawPiston.set_value(true);
