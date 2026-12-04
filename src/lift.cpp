@@ -11,10 +11,10 @@ double target_height_in = 0;
 
 void initialize() {
   // the lift must start at the bottom, which becomes its 0 position
-  lift_motors.tare_position();
+  lift_motors.tare_position_all(); // _all, the plain version only zeroes the first motor
 
   // hold position when not moving, in both auton and driver control
-  lift_motors.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+  lift_motors.set_brake_mode_all(pros::E_MOTOR_BRAKE_HOLD); // _all, the plain version only sets the first motor
 }
 
 void setHeight(double height_in, int timeout_ms, bool async, int velocity_rpm) {
