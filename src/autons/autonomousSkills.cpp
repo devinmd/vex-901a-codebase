@@ -9,7 +9,7 @@ void autonomousSkills() {
   // start
   chassis.setPose(-59.69, -12.06, 131.89);
  
-  chassis.moveToPose(-51.11, -19.97, 132.68, 3000, {.maxSpeed = 110});
+  chassis.moveToPose(-49.6, -20.12, 147.33, 3000, {.maxSpeed = 110});
   chassis.waitUntilDone();
 
     lift::setHeight(RAISE_PIN_HEIGHT);
