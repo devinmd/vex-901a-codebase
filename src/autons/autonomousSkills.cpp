@@ -20,7 +20,6 @@ void autonomousSkills() {
 
   // open claw
   clawPiston.set_value(true);
-}
 
 
   // flip toggle
