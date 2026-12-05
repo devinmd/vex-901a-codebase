@@ -22,6 +22,7 @@
 // claw auto close state, here so the brain screen can show it
 bool claw_auto_close_armed = true; // the lift starts at the bottom, so it's ready for the first grab
 bool rearm_when_clear = false;     // driver opened the claw, re-arm once the object is gone
+const bool CLAW_AUTO_CLOSE_ENABLED = false; // off: the distance sensor never closes the claw, Y and the grab macro still do
 
 // drivetrain/lift test results use brain lines 3-7, so the PID gains stop printing while they show
 bool test_results_showing = false;
@@ -39,8 +40,8 @@ bool test_results_showing = false;
  */
 // select autonomous here
 void autonomous() {
-  // autonomousLeft();
-  autonomousRightLeft();
+  autonomousLeft();
+  // autonomousRight();
   // autonomousSkills();
   // autonomousMain();
   // tuneAngularPID();
@@ -74,7 +75,7 @@ void initialize() {
       pros::lcd::print(0, "X %.2f  Y %.2f  Theta %.2f", pose.x, pose.y, pose.theta);
       pros::lcd::print(1, "Lift: %.1f deg  %.2f in", lift_motors.get_position(), lift::getHeight());
       const std::int32_t claw_distance_mm = claw_distance_sensor.get();
-      const char *auto_close_state = claw_auto_close_armed ? "ARMED" : rearm_when_clear ? "waiting for clear"
+      const char *auto_close_state = !CLAW_AUTO_CLOSE_ENABLED ? "auto close disabled" : claw_auto_close_armed ? "ARMED" : rearm_when_clear ? "waiting for clear"
                                                                                         : "off";
       pros::lcd::print(2, "Claw distance: %d mm  %s", claw_distance_mm, auto_close_state);
 
@@ -320,7 +321,7 @@ void opcontrol() {
     }
 
     // only when the claw is open, so holding an object doesn't use up the arm
-    if (claw_auto_close_armed && !claw_closed && object_in_claw && lift_motor_position < CLAW_AUTO_CLOSE_MAX_LIFT_DEG) {
+    if (CLAW_AUTO_CLOSE_ENABLED && claw_auto_close_armed && !claw_closed && object_in_claw && lift_motor_position < CLAW_AUTO_CLOSE_MAX_LIFT_DEG) {
       claw_closed = true;
       clawPiston.set_value(!claw_closed); // piston out opens the claw
       claw_auto_close_armed = false;
