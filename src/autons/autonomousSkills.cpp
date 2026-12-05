@@ -5,78 +5,70 @@
 void autonomousSkills() {
 
   const double RAISE_PIN_HEIGHT = 16;
+  const int CLAW_TIME_MS = 250; // time for the claw piston to open or close
 
-  // start
+  // start, holding the preload
+  clawPiston.set_value(false);
   chassis.setPose(-59.69, -12.06, 131.89);
- 
+
   chassis.moveToPose(-49.6, -20.12, 147.33, 3000, {.maxSpeed = 110});
   chassis.waitUntilDone();
 
-  lift::setHeight(RAISE_PIN_HEIGHT);
+  // raise lift, and wait until it's up before letting go
+  lift::setHeight(RAISE_PIN_HEIGHT, 2000, false);
 
-  // score
-  // lower lift
-  //lift::setHeight(0);
-
-  // open claw
+  // score: open claw
   clawPiston.set_value(true);
-
+  pros::delay(CLAW_TIME_MS);
 
   // flip toggle
   // toggleMotor.tare_position();
   // toggleMotor.move_absolute(1440, 200);
   // pros::delay(3000);
 
-  // move to goal
-  // chassis.turnToPoint(-48, -24, 500, {.forwards = true, .maxSpeed = 127}, false);
-  // chassis.moveToPoint(-48, -24, 1000, {.forwards = true, .maxSpeed = 127}, false);
-
-  // raise lift
-  lift::setHeight(RAISE_PIN_HEIGHT);
-
-  // score
-  // lower lift
+  // back away, lowering the lift on the way
   lift::setHeight(0);
-
-  // open claw
-  clawPiston.set_value(true);
-
-  // back away
-  chassis.turnToPoint(-63, -12, 500, {.forwards = true, .maxSpeed = 127}, false);
-  chassis.moveToPoint(-63, -12, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  chassis.turnToPoint(-63, -12, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  chassis.moveToPoint(-63, -12, 1500, {.forwards = true, .maxSpeed = 127}, false);
 
   // drive to matchloader
-  chassis.turnToPoint(-56, -60, 500, {.forwards = true, .maxSpeed = 127}, false);
-  chassis.moveToPoint(-56, -60, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  chassis.turnToPoint(-56, -60, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  chassis.moveToPoint(-56, -60, 3000, {.forwards = true, .maxSpeed = 127}, false);
 
   // cycle matchloader
   int cycles = 3;
   int height = 10;
   for (int i = 0; i < cycles; i++) {
-    // drive into matchloader
-    chassis.turnToPoint(-65, -60, 500, {.forwards = true, .maxSpeed = 127}, false);
+    // drive into matchloader (claw open, lift at the bottom)
+    lift::setHeight(0);
+    chassis.turnToPoint(-65, -60, 1000, {.forwards = true, .maxSpeed = 127}, false);
     chassis.moveToPoint(-65, -60, 1000, {.forwards = true, .maxSpeed = 127}, false);
 
     // grab cup+pin
-    // close claw
     clawPiston.set_value(false);
+    pros::delay(CLAW_TIME_MS);
     // raise lift slightly
-    lift::setHeight(5);
+    lift::setHeight(5, 1000, false);
 
     // back away from matchloader
-    chassis.turnToPoint(-56, -60, 500, {.forwards = true, .maxSpeed = 127}, false);
+    chassis.turnToPoint(-56, -60, 1000, {.forwards = true, .maxSpeed = 127}, false);
     chassis.moveToPoint(-56, -60, 1000, {.forwards = true, .maxSpeed = 127}, false);
 
-    // raise lift
-    lift::setHeight(i * height);
+    // raise lift (higher each cycle; starts at `height`, not 0)
+    lift::setHeight((i + 1) * height);
 
-    // drive to goal
-    chassis.turnToPoint(-48, -24, 500, {.forwards = true, .maxSpeed = 127}, false);
-    chassis.moveToPoint(-48, -24, 1000, {.forwards = true, .maxSpeed = 127}, false);
+    // drive to goal while the lift rises
+    chassis.turnToPoint(-48, -24, 1000, {.forwards = true, .maxSpeed = 127}, false);
+    chassis.moveToPoint(-48, -24, 2500, {.forwards = true, .maxSpeed = 127}, false);
+    lift::waitUntilDone();
 
-    // lower lift
-    lift::setHeight(lift::getHeight() - 10);
-    // open claw
+    // lower lift onto the goal, then open claw
+    lift::setHeight(lift::getHeight() - 10, 1500, false);
     clawPiston.set_value(true);
+    pros::delay(CLAW_TIME_MS);
+
+    // go back toward the matchloader for the next one
+    chassis.turnToPoint(-56, -60, 1000, {.forwards = true, .maxSpeed = 127}, false);
+    chassis.moveToPoint(-56, -60, 2500, {.forwards = true, .maxSpeed = 127}, false);
   }
 }

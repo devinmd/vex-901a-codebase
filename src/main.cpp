@@ -40,8 +40,8 @@ bool test_results_showing = false;
 // select autonomous here
 void autonomous() {
   // autonomousLeft();
-  autonomousRightLeft();
-  // autonomousSkills();
+  // autonomousRightLeft();
+  autonomousSkills();
   // autonomousMain();
   // tuneAngularPID();
   // tuneLateralPID();
