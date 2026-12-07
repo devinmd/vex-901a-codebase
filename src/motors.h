@@ -27,6 +27,7 @@ extern pros::adi::DigitalOut clawPiston;
 
 // Sensors
 extern pros::Imu imu;
+extern pros::Distance claw_distance_sensor;
 extern pros::Rotation vertical_rotation_sensor;
 
 // Drivetrain

@@ -15,6 +15,7 @@ pros::adi::DigitalOut clawPiston('A', false);
 
 // Sensors
 pros::Imu imu(12);
+pros::Distance claw_distance_sensor(11); // sits right behind the claw, for auton grabbing (driver control does not use it)
 pros::Rotation vertical_rotation_sensor(-9);
 
 // Drivetrain configuration
