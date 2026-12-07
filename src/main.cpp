@@ -19,11 +19,6 @@
 #include "lift.h"
 #include "motors.h"
 
-// claw auto close state, here so the brain screen can show it
-bool claw_auto_close_armed = true; // the lift starts at the bottom, so it's ready for the first grab
-bool rearm_when_clear = false;     // driver opened the claw, re-arm once the object is gone
-const bool CLAW_AUTO_CLOSE_ENABLED = false; // off: the distance sensor never closes the claw, Y and the grab macro still do
-
 // drivetrain/lift test results use brain lines 3-7, so the PID gains stop printing while they show
 bool test_results_showing = false;
 
@@ -74,10 +69,6 @@ void initialize() {
       const lemlib::Pose pose = chassis.getPose();
       pros::lcd::print(0, "X %.2f  Y %.2f  Theta %.2f", pose.x, pose.y, pose.theta);
       pros::lcd::print(1, "Lift: %.1f deg  %.2f in", lift_motors.get_position(), lift::getHeight());
-      const std::int32_t claw_distance_mm = claw_distance_sensor.get();
-      const char *auto_close_state = !CLAW_AUTO_CLOSE_ENABLED ? "auto close disabled" : claw_auto_close_armed ? "ARMED" : rearm_when_clear ? "waiting for clear"
-                                                                                        : "off";
-      pros::lcd::print(2, "Claw distance: %d mm  %s", claw_distance_mm, auto_close_state);
 
       // the gains the chassis is using, these update after running the tuner
       if (!test_results_showing) {
@@ -172,11 +163,6 @@ const double LIFT_SLOWDOWN_DEG = 400; // lift motor degrees, starts slowing down
 const int LIFT_MIN_DOWN_RPM = 25;     // slowest it goes right before 0
 const double LIFT_STOP_DEG = 10;      // within this of 0, it just holds at 0
 
-// claw
-const int CLAW_AUTO_CLOSE_DISTANCE_MM = 90;       // distance sensor reading, the claw closes when an object is this close or closer
-const double CLAW_AUTO_CLOSE_MAX_LIFT_DEG = 100;  // lift motor degrees, only auto close below this (objects standing on the ground)
-const double CLAW_AUTO_CLOSE_REARM_HEIGHT_IN = 7; // claw height from the floor, auto close re-arms when the lift comes back down below this
-
 // motor power limits
 const int FULL_POWER = 127;
 
@@ -191,7 +177,6 @@ void opcontrol() {
 
   // claw
   bool claw_closed = true;
-  bool last_lift_low = true;
 
   while (true) {
     const double lift_motor_position = lift_motors.get_position();
@@ -225,7 +210,7 @@ void opcontrol() {
     curvature_drive(left_y * direction, turn);
 
     //
-    // LIFT (R1 up, L1 down)
+    // LIFT
     const bool lift_up = controller.get_digital(pros::E_CONTROLLER_DIGITAL_R1);
     const bool lift_down = controller.get_digital(pros::E_CONTROLLER_DIGITAL_L1);
 
@@ -268,38 +253,6 @@ void opcontrol() {
     if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
       claw_closed = !claw_closed;
       clawPiston.set_value(!claw_closed); // piston out opens the claw
-      // opening needs the object to leave before auto close works again,
-      // otherwise it would grab right back onto what was just let go
-      if (!claw_closed) {
-        claw_auto_close_armed = false;
-      }
-      rearm_when_clear = !claw_closed;
-    }
-
-    //
-    // AUTO CLAW
-    // It fires once and re-arms when either
-    //  - the lift comes back down below CLAW_AUTO_CLOSE_REARM_HEIGHT_IN, or
-    //  - the driver opens the claw (Y) and the object is gone from the sensor
-    // so the driver can open the claw to drop something without it closing again
-    const bool lift_low = lift::getHeight() + LIFT_BOTTOM_HEIGHT_IN < CLAW_AUTO_CLOSE_REARM_HEIGHT_IN;
-    if (lift_low && !last_lift_low) {
-      claw_auto_close_armed = true;
-    }
-    last_lift_low = lift_low;
-
-    const std::int32_t claw_distance_mm = claw_distance_sensor.get(); // 9999 when nothing is in range
-    const bool object_in_claw = claw_distance_mm != PROS_ERR && claw_distance_mm <= CLAW_AUTO_CLOSE_DISTANCE_MM;
-    if (rearm_when_clear && !object_in_claw) {
-      claw_auto_close_armed = true;
-      rearm_when_clear = false;
-    }
-
-    // only when the claw is open, so holding an object doesn't use up the arm
-    if (CLAW_AUTO_CLOSE_ENABLED && claw_auto_close_armed && !claw_closed && object_in_claw && lift_motor_position < CLAW_AUTO_CLOSE_MAX_LIFT_DEG) {
-      claw_closed = true;
-      clawPiston.set_value(!claw_closed); // piston out opens the claw
-      claw_auto_close_armed = false;
     }
 
     //

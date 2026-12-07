@@ -16,7 +16,6 @@ pros::adi::DigitalOut clawPiston('A', false);
 // Sensors
 pros::Imu imu(12);
 pros::Rotation vertical_rotation_sensor(-9);
-pros::Distance claw_distance_sensor(11); // sits right behind the claw
 
 // Drivetrain configuration
 lemlib::Drivetrain drivetrain(&left_mg, &right_mg, 12.5, lemlib::Omniwheel::NEW_325, 360, 2);
