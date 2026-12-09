@@ -19,7 +19,7 @@ void autonomousRight() {
   // chassis.setPose(-64, -14, 90);
 
   chassis.setPose(-12, -66, 0);
-  chassis.moveToPoint(-12, -65, 500);
+  chassis.moveToPoint(-12, -65, 500, {.forwards = true, .maxSpeed = 127, .minSpeed = 0, .earlyExitRange = 0}, false);
 
   // spin the toggle one full turn before anything else
   toggleMotor.tare_position();
@@ -31,7 +31,7 @@ void autonomousRight() {
   // turn to goal
   // chassis.turnToPoint(-24, -48, 500, {.forwards = true, .maxSpeed = 90}, false);
   // move to goal
-  chassis.moveToPoint(-24, -48, 1000, {.forwards = true, .maxSpeed = 90}, false);
+  chassis.moveToPoint(-24, -48, 1000, {.forwards = true, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
 
   // score
   // lower lift
@@ -43,6 +43,6 @@ void autonomousRight() {
   pros::delay(1000);
 
   // back out of goal
-  chassis.turnToPoint(-14, -63, 500, {.forwards = false, .maxSpeed = 127}, false);
-  chassis.moveToPoint(-14, -63, 1000, {.forwards = false, .maxSpeed = 127}, false);
+  chassis.turnToPoint(-14, -63, 500, {.forwards = false, .maxSpeed = 127, .minSpeed = 0, .earlyExitRange = 0}, false);
+  chassis.moveToPoint(-14, -63, 1000, {.forwards = false, .maxSpeed = 127, .minSpeed = 0, .earlyExitRange = 0}, false);
 }

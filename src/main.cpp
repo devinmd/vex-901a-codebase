@@ -38,9 +38,6 @@ void autonomous() {
   autonomousLeft();
   // autonomousRight();
   // autonomousSkills();
-  // autonomousMain();
-  // tuneAngularPID();
-  // tuneLateralPID();
   // autoTuneAngularPID(); // tune angular first
   // autoTuneLateralPID();
 }
@@ -280,14 +277,6 @@ void opcontrol() {
     // // only works when not plugged into a field or competition switch
     // if (!pros::competition::is_connected() && controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
     //   testDrivetrain();
-    // }
-
-    // //
-    // // LIFT TEST (UP), lift must be at the bottom, B stops it
-    // // only works when not plugged into a field or competition switch
-    // if (!pros::competition::is_connected() && controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
-    //   testLift();
-    //   lift_holding = true; // the test leaves the lift holding at 0
     // }
 
     pros::delay(20);

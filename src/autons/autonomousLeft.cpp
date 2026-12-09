@@ -20,7 +20,7 @@ void autonomousLeft() {
   // chassis.setPose(-64, -14, 90);
 
   chassis.setPose(-66, -12, 90);
-  chassis.moveToPoint(-65, -12, 500);
+  chassis.moveToPoint(-65, -12, 500, {.forwards = true, .maxSpeed = 127, .minSpeed = 0, .earlyExitRange = 0}, false);
 
   // spin the toggle one full turn before anything else
   toggleMotor.tare_position();
@@ -33,7 +33,7 @@ void autonomousLeft() {
 
   // move to goal
   // chassis.turnToPoint(-48, -24, 500, {.forwards = true, .maxSpeed = 127}, false);
-  chassis.moveToPoint(-48, -24, 1000, {.forwards = true, .maxSpeed = 127}, false);
+  chassis.moveToPoint(-48, -24, 1000, {.forwards = true, .maxSpeed = 127, .minSpeed = 0, .earlyExitRange = 0}, false);
 
   // score
   // lower lift
@@ -44,14 +44,14 @@ void autonomousLeft() {
 
   pros::delay(1000);
 
-  chassis.moveToPoint(-60,-12, 3000, {.forwards = false, .maxSpeed = 90}, false);
-  chassis.turnToPoint(-36,-12,1000, {.forwards = true, .maxSpeed = 90}, false);
-  chassis.moveToPoint(-36,-12, 3000, {.forwards = true, .maxSpeed = 90}, false);
+  chassis.moveToPoint(-60,-12, 3000, {.forwards = false, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
+  chassis.turnToPoint(-36,-12,1000, {.forwards = true, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
+  chassis.moveToPoint(-36,-12, 3000, {.forwards = true, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
 
   int undershootx = 6;
   int undershooty = 4;
-  chassis.turnToPoint(-24,-24,500, {.forwards = true, .maxSpeed = 90}, false);
-  chassis.moveToPoint(-24-undershootx,-24+undershooty,1000, {.forwards = true, .maxSpeed = 90}, false);
+  chassis.turnToPoint(-24,-24,500, {.forwards = true, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
+  chassis.moveToPoint(-24-undershootx,-24+undershooty,1000, {.forwards = true, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
 
   clawPiston.set_value(false);
   pros::delay(500);
@@ -59,18 +59,18 @@ void autonomousLeft() {
   pros::delay(500);
 
 
-  chassis.turnToPoint(-48,-24,500, {.forwards = true, .maxSpeed = 90}, false);
-  chassis.moveToPoint(-48,-24,1000, {.forwards = true, .maxSpeed = 90}, false);
+  chassis.turnToPoint(-48,-24,500, {.forwards = true, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
+  chassis.moveToPoint(-48,-24,1000, {.forwards = true, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
 
   lift::setHeight(8);
   pros::delay(500);
   clawPiston.set_value(true);
 
-  chassis.moveToPoint(-30,-16,1000, {.forwards = false, .maxSpeed = 90}, false);
+  chassis.moveToPoint(-30,-16,1000, {.forwards = false, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
 
-  chassis.turnToPoint(-54,-54,500, {.forwards = true, .maxSpeed = 90}, false);
-  chassis.moveToPoint(-54,-54,1000, {.forwards = true, .maxSpeed = 90}, false);
-  chassis.turnToPoint(-70,-64,500, {.forwards = true, .maxSpeed = 90}, false);
+  chassis.turnToPoint(-54,-54,500, {.forwards = true, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
+  chassis.moveToPoint(-54,-54,1000, {.forwards = true, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
+  chassis.turnToPoint(-70,-64,500, {.forwards = true, .maxSpeed = 90, .minSpeed = 0, .earlyExitRange = 0}, false);
 
 
 
